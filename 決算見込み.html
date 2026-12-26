@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOLD OUT 2 決算見込みジェネレーター</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+      color: var(--accent);
+    }
+    textarea {
+      width: 100%;
+      min-height: 300px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      resize: vertical;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    label.inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    input[type="number"] {
+      width: 76px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent);
+      color: #062033;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    button.success {
+      background: var(--accent-2);
+      color: #052e16;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .kpi .label { font-size: 0.78rem; color: var(--muted); }
+    .kpi .val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+    .kpi .note { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px 6px;
+      text-align: right;
+      white-space: nowrap;
+    }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+    .tag-cap {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 0.72rem;
+      margin-left: 4px;
+    }
+    .output-box {
+      margin-top: 16px;
+    }
+    .status {
+      font-size: 0.85rem;
+      color: var(--accent-2);
+      min-height: 1.2em;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>SOLD OUT 2 決算見込みジェネレーター</h1>
+    <div class="sub">経過時間ベースの線形予測（明日5時決算想定）＋ 出力用HTMLコード生成</div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. ログ貼り付け</h2>
+        <textarea id="logInput">SOLD OUT 2
+超過
+
+
+資金 499,355,414G
+利益 70,485G
+ポイント 27,444P
+販売
+7/2(5+0/-5)
+棚が一杯だよ…
+ミノラッシー
+862杯
+@870G(総額749,940G)
+販売 109杯(住民109 / 業者0 /94,830G)
+ドラゴーレム
+583体
+@2,220G(総額1,294,260G)
+販売 140体(住民140 / 業者0 /310,800G)
+ハリセン・ソード
+665扇
+@2,520G(総額1,675,800G)
+販売 69扇(住民69 / 業者0 /173,880G)
+ハリセン・ソード
+699扇
+@2,420G(総額1,691,580G)
+販売 52扇(住民52 / 業者0 /125,840G)
+駄ー津
+658本
+@1,920G(総額1,263,360G)
+販売 64本(住民64 / 業者0 /122,880G)
+沈黙の恋
+627枚
+@1,270G(総額796,290G)
+販売 160枚(住民160 / 業者0 /203,200G)
+ドゥーナツ
+38輪
+@11,000G(総額418,000G)
+販売 19輪(住民19 / 業者0 /209,000G)
+現在11時間経過</textarea>
+
+        <div class="controls">
+          <label class="inline">経過時間
+            <input type="number" id="elapsedHours" value="11" min="0.5" max="23.9" step="0.5" /> h
+          </label>
+          <label class="inline">決算サイクル
+            <input type="number" id="totalHours" value="24" min="1" max="168" step="1" /> h
+          </label>
+          <button id="calcBtn" type="button">見込みを計算</button>
+          <button id="copyHtmlBtn" class="success" type="button">レポートHTMLをコピー</button>
+          <button id="downloadHtmlBtn" class="secondary" type="button">HTMLダウンロード</button>
+        </div>
+        <div class="status" id="statusMsg"></div>
+      </div>
+
+      <div class="card">
+        <h2>2. プレビュー（明日5時決算見込み）</h2>
+        <div class="kpis" id="kpiGrid"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>商品名</th>
+                <th>単価</th>
+                <th>現在販売</th>
+                <th>在庫</th>
+                <th>見込み販売(上限有)</th>
+                <th>見込み売上(上限有)</th>
+              </tr>
+            </thead>
+            <tbody id="previewBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card output-box">
+      <h2>3. 出力用HTMLソース</h2>
+      <textarea id="htmlOutput" readonly style="min-height: 220px;"></textarea>
+    </div>
+  </div>
+
+  <script>
+    const num = (s) => Number(String(s || "0").replace(/,/g, "").trim()) || 0;
+    const fmt = (n) => Math.round(n).toLocaleString("ja-JP");
+    const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+
+    function parseLog(text, defaultElapsed, defaultTotal) {
+      const elapsedMatch = text.match(/現在\s*([0-9.]+)\s*時間経過/);
+      const elapsed = elapsedMatch ? Number(elapsedMatch[1]) : defaultElapsed;
+      const total = defaultTotal;
+
+      const fundsMatch = text.match(/資金\s*([0-9,]+)G/);
+      const profitMatch = text.match(/利益\s*([0-9,]+)G/);
+      const pointsMatch = text.match(/ポイント\s*([0-9,]+)P/);
+
+      const lines = text.split(/\r?\n/).map((l) => l.trim());
+      const items = [];
+
+      for (let i = 0; i < lines.length; i++) {
+        const stockMatch = lines[i].match(/^([0-9,]+)(杯|体|扇|本|枚|輪)$/);
+        const priceLine = lines[i + 1] || "";
+        const salesLine = lines[i + 2] || "";
+        const priceMatch = priceLine.match(/^@([0-9,]+)G/);
+        const salesMatch = salesLine.match(/^販売\s*([0-9,]+)(?:杯|体|扇|本|枚|輪).*?\/([0-9,]+)G\)/);
+
+        if (stockMatch && priceMatch && salesMatch) {
+          const name = lines[i - 1] || "不明";
+          const stock = num(stockMatch[1]);
+          const unit = stockMatch[2];
+          const price = num(priceMatch[1]);
+          const soldNow = num(salesMatch[1]);
+          const salesNow = num(salesMatch[2]);
+
+          const ratePerHour = elapsed > 0 ? soldNow / elapsed : 0;
+          const projectedRaw = ratePerHour * total;
+          const projectedCapped = Math.min(stock, projectedRaw);
+          const capped = projectedRaw > stock;
+
+          items.push({
+            name,
+            unit,
+            stock,
+            price,
+            soldNow,
+            salesNow,
+            ratePerHour,
+            projectedRaw,
+            projectedCapped,
+            projectedSalesRaw: projectedRaw * price,
+            projectedSalesCapped: projectedCapped * price,
+            capped
+          });
+        }
+      }
+
+      const currentSales = items.reduce((a, b) => a + b.salesNow, 0);
+      const projectedSalesCapped = items.reduce((a, b) => a + b.projectedSalesCapped, 0);
+      const projectedSalesRaw = items.reduce((a, b) => a + b.projectedSalesRaw, 0);
+      const totalStock = items.reduce((a, b) => a + b.stock, 0);
+      const totalSoldNow = items.reduce((a, b) => a + b.soldNow, 0);
+      const totalProjCapped = items.reduce((a, b) => a + b.projectedCapped, 0);
+
+      return {
+        elapsed,
+        total,
+        remaining: Math.max(0, total - elapsed),
+        funds: fundsMatch ? num(fundsMatch[1]) : 0,
+        profit: profitMatch ? num(profitMatch[1]) : 0,
+        points: pointsMatch ? num(pointsMatch[1]) : 0,
+        items,
+        currentSales,
+        projectedSalesCapped,
+        projectedSalesRaw,
+        totalStock,
+        totalSoldNow,
+        totalProjCapped
+      };
+    }
+
+    function buildReportHtml(d) {
+      const rows = d.items.map((it) => `
+        <tr>
+          <td>${esc(it.name)}${it.capped ? ' <span class="cap">完売予測</span>' : ""}</td>
+          <td class="num">${fmt(it.price)}G</td>
+          <td class="num">${fmt(it.soldNow)}${esc(it.unit)}</td>
+          <td class="num">${fmt(it.stock)}${esc(it.unit)}</td>
+          <td class="num">${it.ratePerHour.toFixed(1)}/h</td>
+          <td class="num">${fmt(it.projectedCapped)}${esc(it.unit)}</td>
+          <td class="num">${fmt(it.projectedSalesCapped)}G</td>
+          <td class="num">${fmt(it.projectedSalesRaw)}G</td>
+        </tr>`).join("");
+
+      return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>SOLD OUT 2 決算見込みレポート</title>
+  <style>
+    body { font-family: sans-serif; margin: 24px; color: #111827; }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    .meta { color: #4b5563; font-size: 13px; margin-bottom: 16px; }
+    .summary { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .box { border: 1px solid #d1d5db; border-radius: 8px; padding: 10px 14px; min-width: 180px; }
+    .box .k { font-size: 12px; color: #6b7280; }
+    .box .v { font-size: 18px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #d1d5db; padding: 7px 8px; }
+    th { background: #f3f4f6; text-align: left; }
+    td.num { text-align: right; }
+    .cap { background: #fef3c7; color: #92400e; padding: 1px 6px; border-radius: 4px; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <h1>SOLD OUT 2 明日5時決算見込みレポート</h1>
+  <div class="meta">経過: ${d.elapsed}時間 / サイクル: ${d.total}時間（残り ${d.remaining}時間） | 資金: ${fmt(d.funds)}G | 利益: ${fmt(d.profit)}G | ポイント: ${fmt(d.points)}P</div>
+  <div class="summary">
+    <div class="box"><div class="k">現在売上（${d.elapsed}h）</div><div class="v">${fmt(d.currentSales)}G</div></div>
+    <div class="box"><div class="k">決算見込み売上（在庫上限有）</div><div class="v">${fmt(d.projectedSalesCapped)}G</div></div>
+    <div class="box"><div class="k">決算見込み売上（上限なし参考）</div><div class="v">${fmt(d.projectedSalesRaw)}G</div></div>
+    <div class="box"><div class="k">見込み追加売上（上限有）</div><div class="v">+${fmt(Math.max(0, d.projectedSalesCapped - d.currentSales))}G</div></div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>商品名</th><th>単価</th><th>現在販売</th><th>在庫</th><th>時速</th><th>見込み販売(上限有)</th><th>見込み売上(上限有)</th><th>見込み売上(参考)</th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>
+</body>
+</html>`;
+    }
+
+    function render() {
+      const text = document.getElementById("logInput").value;
+      const elapsed = Number(document.getElementById("elapsedHours").value) || 11;
+      const total = Number(document.getElementById("totalHours").value) || 24;
+      const d = parseLog(text, elapsed, total);
+
+      document.getElementById("kpiGrid").innerHTML = `
+        <div class="kpi">
+          <div class="label">現在売上（${d.elapsed}h経過）</div>
+          <div class="val">${fmt(d.currentSales)}G</div>
+          <div class="note">販売合計 ${fmt(d.totalSoldNow)} / 在庫 ${fmt(d.totalStock)}</div>
+        </div>
+        <div class="kpi">
+          <div class="label">明日5時見込み売上（在庫上限有）</div>
+          <div class="val">${fmt(d.projectedSalesCapped)}G</div>
+          <div class="note">追加見込み +${fmt(Math.max(0, d.projectedSalesCapped - d.currentSales))}G</div>
+        </div>
+        <div class="kpi">
+          <div class="label">ペース参考売上（上限なし）</div>
+          <div class="val">${fmt(d.projectedSalesRaw)}G</div>
+          <div class="note">在庫切れ考慮前の線形換算</div>
+        </div>
+        <div class="kpi">
+          <div class="label">見込み販売数（在庫上限有）</div>
+          <div class="val">${fmt(d.totalProjCapped)}</div>
+          <div class="note">現在資金 ${fmt(d.funds)}G</div>
+        </div>
+      `;
+
+      document.getElementById("previewBody").innerHTML = d.items.map((it) => `
+        <tr>
+          <td>${esc(it.name)}${it.capped ? '<span class="tag-cap">完売予測</span>' : ""}</td>
+          <td>${fmt(it.price)}G</td>
+          <td>${fmt(it.soldNow)}${esc(it.unit)}</td>
+          <td>${fmt(it.stock)}${esc(it.unit)}</td>
+          <td>${fmt(it.projectedCapped)}${esc(it.unit)}</td>
+          <td>${fmt(it.projectedSalesCapped)}G</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("htmlOutput").value = buildReportHtml(d);
+      document.getElementById("statusMsg").textContent = `${d.items.length}行を解析しました（${d.elapsed}h → ${d.total}h換算）。`;
+    }
+
+    document.getElementById("calcBtn").addEventListener("click", render);
+    document.getElementById("logInput").addEventListener("input", render);
+    document.getElementById("elapsedHours").addEventListener("input", render);
+    document.getElementById("totalHours").addEventListener("input", render);
+
+    document.getElementById("copyHtmlBtn").addEventListener("click", async () => {
+      const out = document.getElementById("htmlOutput").value;
+      try {
+        await navigator.clipboard.writeText(out);
+        document.getElementById("statusMsg").textContent = "レポートHTMLをクリップボードにコピーしました。";
+      } catch {
+        document.getElementById("statusMsg").textContent = "自動コピーに失敗しました。下のテキストエリアから手動コピーしてください。";
+      }
+    });
+
+    document.getElementById("downloadHtmlBtn").addEventListener("click", () => {
+      const blob = new Blob([document.getElementById("htmlOutput").value], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "soldout2_forecast.html";
+      a.click();
+      URL.revokeObjectURL(url);
+      document.getElementById("statusMsg").textContent = "soldout2_forecast.html をダウンロードしました。";
+    });
+
+    render();
+  </script>
+</body>
+</html>
